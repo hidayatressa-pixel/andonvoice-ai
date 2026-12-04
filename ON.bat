@@ -1,5 +1,5 @@
 @echo off
-setlocal
+setlocal EnableDelayedExpansion
 cd /d "%~dp0"
 
 set "PID_FILE=%~dp0.andon-local.pid"
@@ -8,7 +8,7 @@ set "PORT=3000"
 if exist "%PID_FILE%" (
   for /f "usebackq delims=" %%P in ("%PID_FILE%") do set "OLD_PID=%%P"
   if defined OLD_PID (
-    powershell -NoProfile -ExecutionPolicy Bypass -Command "$p=Get-CimInstance Win32_Process -Filter 'ProcessId = %OLD_PID%' -ErrorAction SilentlyContinue; if ($p -and $p.CommandLine -like '*deployment\start-local.bat*') { exit 0 } else { exit 1 }"
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "$p=Get-CimInstance Win32_Process -Filter 'ProcessId = !OLD_PID!' -ErrorAction SilentlyContinue; if ($p -and $p.CommandLine -like '*deployment\start-local.bat*') { exit 0 } else { exit 1 }"
     if not errorlevel 1 (
       echo Smart Andon appears to be starting or already running.
       echo Check http://localhost:%PORT%/api/health
