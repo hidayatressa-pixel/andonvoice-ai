@@ -57,7 +57,7 @@ if not errorlevel 1 (
 )
 
 echo [INFO] Menyalakan server...
-start "AndonVoice AI Server" cmd /k "cd /d ""%~dp0"" && npm start"
+start "AndonVoice AI Server" cmd /k "cd /d ""%~dp0"" && set NODE_ENV=production && npm start"
 
 timeout /t 4 /nobreak >nul
 echo.
