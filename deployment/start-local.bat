@@ -8,21 +8,27 @@ if not exist ".env" (
   exit /b 1
 )
 
-if not exist "dist\server.cjs" (
-  echo Production build not found. Building now...
-  call npm run build
-  if errorlevel 1 (
-    echo ERROR: Build failed.
-    pause
-    exit /b 1
-  )
+if not exist "node_modules" (
+  echo ERROR: dependencies are missing. Run deployment\install-local.bat first.
+  pause
+  exit /b 1
+)
+
+echo Building with the latest .env configuration...
+call npm run build
+if errorlevel 1 (
+  echo ERROR: Build failed. Server was not started.
+  pause
+  exit /b 1
 )
 
 set NODE_ENV=production
 if "%PORT%"=="" set PORT=3000
 
-echo Starting AndonVoice AI on port %PORT%...
+echo.
+echo Starting AndonVoice AI...
 echo Local URL: http://localhost:%PORT%
-echo LAN URL: use this server PC's IPv4 address, port %PORT%.
+echo Health:    http://localhost:%PORT%/api/health
+echo LAN URL:   http://SERVER-LAN-IP:%PORT%
 echo Keep this window open while the service is running.
 call npm start
