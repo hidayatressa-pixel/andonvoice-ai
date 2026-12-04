@@ -48,12 +48,12 @@ It identifies the line and category, shows the intended action, and waits for ex
 
 Requirements: Node.js 20 or later.
 
-```bash
-npm install
-npm run dev
-```
+For Windows local-server operation, run `deployment\\install-local.bat` once to install dependencies and configure `.env`. After installation, use the root-level switches:
 
-Open `http://localhost:3000`. Without Firebase variables, the app automatically uses demo mode and fictional production lines.
+- `ON.bat` — starts the production server in a minimized window and opens the local URL.
+- `OFF.bat` — stops the server process started by `ON.bat`.
+
+The server listens on port `3000` by default. Open `http://localhost:3000` on the server, or `http://<SERVER-LAN-IP>:3000` from an approved LAN endpoint. Without Firebase variables, the app uses demo mode and fictional production lines; demo data is not shared across PCs.
 
 | Role | Badge | PIN |
 | --- | --- | --- |
@@ -107,7 +107,8 @@ flowchart TD
 
 ## Deployment and submission
 
-- [Deployment guide](docs/DEPLOYMENT.md)
+- [Cloud deployment guide](docs/DEPLOYMENT.md)
+- [Local Windows server deployment guide](docs/LOCAL_DEPLOYMENT.md)
 - [Architecture and trust boundaries](docs/ARCHITECTURE.md)
 - [Three-minute demo script](docs/DEMO_SCRIPT.md)
 - [Devpost submission draft](docs/DEVPOST_SUBMISSION.md)
