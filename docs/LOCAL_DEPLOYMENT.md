@@ -1,6 +1,6 @@
 # Local Server Deployment (Windows)
 
-This guide runs the existing AndonVoice AI Express + React application on a Windows PC/server. Endpoints on the same plant LAN open the server by its LAN IPv4 address. Firebase remains the cloud data/authentication service; Telegram remains an optional external notification service.
+This guide runs the AndonVoice AI Express + React application on a Windows PC/server. Endpoints on the same plant LAN open the server by its LAN IPv4 address. In Firebase mode, the browser clients connect directly to the company's Firebase project for Auth and Firestore; the local Express server serves the application and handles server-side routes such as Telegram notifications.
 
 ## 1. Requirements
 
@@ -12,12 +12,13 @@ This guide runs the existing AndonVoice AI Express + React application on a Wind
 
 Do not use a personal Firebase project or personal Telegram bot for the company's production deployment.
 
-## 2. Install
+## 2. Install and configure
 
-1. Copy the repository to the server PC.
+1. Copy/clone this repository to the server PC and check out branch `deployment/local-server-firebase`.
 2. Run `deployment\\install-local.bat`.
-3. The script creates `.env` from `.env.example` only when `.env` does not already exist, installs dependencies, and builds the production bundle.
-4. Edit `.env` using the values issued by the company's Firebase administrator.
+3. The script creates `.env` from `.env.example` if needed, opens it in Notepad, installs dependencies, then builds the production bundle after you save the configuration.
+4. For the intended company Firebase deployment, set `VITE_DATA_PROVIDER=firebase` and fill in all Firebase values listed below before closing Notepad.
+5. If you intentionally want an isolated demo using browser-local demo data, leave `VITE_DATA_PROVIDER=demo`.
 
 Never commit `.env`, service-account JSON, bot tokens, or other credentials.
 
@@ -43,7 +44,7 @@ Optional Telegram settings are server-side only:
 
 Do not prefix Telegram credentials with `VITE_`.
 
-After changing any `VITE_*` value, run `npm run build` again because Vite embeds these values in the frontend bundle.
+The startup script rebuilds the frontend each time it runs so that changes to `VITE_*` values in `.env` are applied. Do not edit `.env` while the service is running; stop it and restart with the batch file.
 
 ## 4. Start the service
 
@@ -69,12 +70,12 @@ From the server or an endpoint, open:
 - `http://<SERVER-LAN-IP>:3000/api/health`
 - `http://<SERVER-LAN-IP>:3000/api/ready`
 
-Then test sign-in, incident creation with human confirmation, duplicate-call interlock, role-controlled closure, Firebase persistence/synchronization, Telegram delivery (if enabled), and MCP initialization.
+Then test sign-in, incident creation, status changes, role permissions, Firestore persistence/synchronization, Telegram delivery (if enabled), and MCP initialization. The main Andon application uses Firestore directly in Firebase mode; it does not mirror those records into the separate Express hackathon incident store.
 
 ## 7. Important operational limitations
 
 - This is a LAN-hosted application, not a fully offline application. Firebase and Telegram require outbound internet access.
-- The current Express incident store and its `INCIDENT_STORE_FILE` option must be reviewed and tested before production use. Do not assume the server-side store automatically synchronizes with Firestore.
+- The separate Express `/api/hackathon/incidents` store and its `INCIDENT_STORE_FILE` option are not the main Firestore Andon data path. Do not treat them as synchronized.
 - The current `/api/ready` endpoint reports readiness flags; it does not prove that Firebase, Telegram, or persistent storage is reachable.
 - Configure backups, monitoring, Windows service supervision, patching, account ownership, and recovery procedures with company IT before operational handover.
 - This prototype is not a certified safety system and must not replace emergency controls or approved plant procedures.
