@@ -11,8 +11,13 @@ if exist "%PID_FILE%" (
     powershell -NoProfile -ExecutionPolicy Bypass -Command "$p=Get-CimInstance Win32_Process -Filter 'ProcessId = !OLD_PID!' -ErrorAction SilentlyContinue; if ($p -and $p.CommandLine -like '*deployment\start-local.bat*') { exit 0 } else { exit 1 }"
     if not errorlevel 1 (
       echo Smart Andon appears to be starting or already running.
-      echo Check http://localhost:%PORT%/api/health
-      pause
+      echo Checking http://localhost:%PORT%/api/health ...
+      powershell -NoProfile -ExecutionPolicy Bypass -Command "$ready=$false; for($i=0;$i -lt 60;$i++){try{$r=Invoke-RestMethod -Uri 'http://localhost:%PORT%/api/health' -TimeoutSec 2; if($r.status -eq 'ok'){$ready=$true;break}}catch{}; Start-Sleep -Seconds 1}; if($ready){Start-Process 'http://localhost:%PORT%'; exit 0}else{Write-Host 'Server process exists, but health check did not respond within 60 seconds.'; exit 1}"
+      if errorlevel 1 (
+        echo.
+        echo Server is not responding yet. Check the minimized server window for errors.
+        pause
+      )
       exit /b 0
     )
   )
@@ -34,12 +39,19 @@ if errorlevel 1 (
 )
 
 echo.
-echo Server startup has been launched in a minimized window.
-echo Allow time for the production build to finish.
+echo Waiting for Smart Andon to finish building and start...
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ready=$false; for($i=0;$i -lt 90;$i++){try{$r=Invoke-RestMethod -Uri 'http://localhost:%PORT%/api/health' -TimeoutSec 2; if($r.status -eq 'ok'){$ready=$true;break}}catch{}; Start-Sleep -Seconds 1}; if($ready){Write-Host 'Smart Andon is ready.'; Start-Process 'http://localhost:%PORT%'; exit 0}else{Write-Host 'Startup timed out. Check the minimized server window for the error.'; exit 1}"
+if errorlevel 1 (
+  echo.
+  echo Smart Andon did not become ready. Check the minimized CMD window.
+  echo You can also run deployment\start-local.bat directly to see the full error.
+  pause
+  exit /b 1
+)
+
+echo.
+echo Smart Andon is running.
 echo Local URL: http://localhost:%PORT%
 echo Health:    http://localhost:%PORT%/api/health
-echo.
 echo Use OFF.bat to stop the server.
-timeout /t 3 /nobreak >nul
-start "" "http://localhost:%PORT%"
 exit /b 0
