@@ -107,7 +107,8 @@ flowchart TD
 
 ## Deployment and submission
 
-- [Deployment guide](docs/DEPLOYMENT.md)
+- [Cloud deployment guide](docs/DEPLOYMENT.md)
+- [Local Windows server deployment guide](docs/LOCAL_DEPLOYMENT.md)
 - [Architecture and trust boundaries](docs/ARCHITECTURE.md)
 - [Three-minute demo script](docs/DEMO_SCRIPT.md)
 - [Devpost submission draft](docs/DEVPOST_SUBMISSION.md)
