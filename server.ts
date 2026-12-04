@@ -57,6 +57,7 @@ function isTelegramRateLimited(key: string): boolean {
 async function startServer() {
   const app = express();
   const PORT = Number(process.env.PORT) || 3000;
+  const HOST = process.env.HOST?.trim() || "0.0.0.0";
 
   app.disable("x-powered-by");
   app.set("trust proxy", 1);
@@ -146,8 +147,16 @@ async function startServer() {
     app.use((_req, res) => res.sendFile(path.join(distPath, "index.html")));
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`🏭 Andon Server running on http://localhost:${PORT}`);
+  app.listen(PORT, HOST, () => {
+    console.log(`🏭 Andon Server running locally: http://localhost:${PORT}`);
+    const lanAddresses = Object.values(os.networkInterfaces())
+      .flatMap((items) => items ?? [])
+      .filter((item) => item.family === "IPv4" && !item.internal)
+      .map((item) => item.address);
+    for (const address of [...new Set(lanAddresses)]) {
+      console.log(`📱 LAN access: http://${address}:${PORT}`);
+    }
+    console.log(`🌐 Listening on ${HOST}:${PORT}`);
   });
 }
 
