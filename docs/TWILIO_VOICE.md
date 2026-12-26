@@ -26,6 +26,8 @@ The destination number is configured server-side and is not accepted from the re
 - `TWILIO_FROM_NUMBER` (Twilio-owned voice-capable number)
 - `TWILIO_LEADER_PHONE_NUMBER` (E.164 format, e.g. +628...)
 - `TWILIO_WEBHOOK_BASE_URL` (public HTTPS origin, e.g. https://your-service.onrender.com)
+- `TWILIO_GATHER_LANGUAGE` (defaults to `id-ID`; must be supported by the selected Twilio STT model)
+- `TWILIO_TTS_LANGUAGE` (optional; leave unset to use the Twilio account default voice)
 
 Configure the Twilio phone number's Voice webhook as:
 
@@ -43,3 +45,7 @@ Use HTTP POST. Keep the webhook base URL exactly aligned with the public hostnam
 - Use a persistent incident store or Firebase production adapter. The in-memory store is not durable across restarts.
 - Validate local Twilio number capabilities, Indonesian speech recognition quality, and Indonesian text-to-speech availability in the actual Twilio account before a live factory pilot.
 - This is a communication aid, not an emergency calling system or certified machine-safety control.
+
+## Indonesian language compatibility
+
+The Gather recognition locale and Say voice locale are configurable separately. Do not assume every Twilio speech provider/model supports Indonesian: Twilio documents that Gather language support depends on the selected Google STT or Deepgram model, and unsupported combinations fail the Gather step. Validate `id-ID` with the exact model enabled in your Twilio account before using live calls; retain a keypad/DTMF fallback for the pilot. TTS language and voice availability is a separate account configuration and must also be tested. See the [Gather language documentation](https://www.twilio.com/docs/voice/twiml/gather) and [TTS voice/language list](https://www.twilio.com/docs/voice/twiml/say/text-speech).
