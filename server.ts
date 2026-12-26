@@ -5,6 +5,7 @@ import dotenv from "dotenv";
 import { mountMcpEndpoint } from "./server/mcpServer";
 import { createIncident, deleteIncident, listIncidents, updateIncident } from "./server/hackathonStore";
 import { analyzeIncident } from "./server/incidentIntelligence";
+import { mountTwilioVoiceRoutes } from "./server/twilioVoice";
 import { apiAuthentication, apiRateLimit, securityHeaders } from "./server/security";
 import { observeRequest, telemetrySnapshot } from "./server/telemetry";
 
@@ -65,9 +66,15 @@ async function startServer() {
   app.use(express.json({ limit: "32kb" }));
 
   app.get("/api/health", (_req, res) => {
-    res.json({ status: "ok", version: "1.0.0", product: "AndonVoice AI", mcpProtocol: "2025-11-25", timestamp: new Date().toISOString() });
+    res.json({ status: "ok", version: "1.1.0", product: "AndonVoice AI", mcpProtocol: "2025-11-25", timestamp: new Date().toISOString() });
   });
-  app.get("/api/ready", (_req, res) => res.json({ ready: true, bedrock: process.env.BEDROCK_ENABLED === "true", persistence: Boolean(process.env.INCIDENT_STORE_FILE) }));
+  app.get("/api/ready", (_req, res) => res.json({
+    ready: true,
+    bedrock: process.env.BEDROCK_ENABLED === "true",
+    persistence: Boolean(process.env.INCIDENT_STORE_FILE),
+    twilioVoice: Boolean(process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_WEBHOOK_BASE_URL),
+    twilioOutbound: Boolean(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_FROM_NUMBER && process.env.TWILIO_LEADER_PHONE_NUMBER)
+  }));
   app.get("/api/metrics", apiAuthentication, (_req, res) => res.json(telemetrySnapshot()));
 
   app.use("/api/hackathon", apiRateLimit);
@@ -78,7 +85,7 @@ async function startServer() {
     if (typeof line !== "string" || typeof description !== "string" || typeof createdBy !== "string" || !["machine", "material", "quality", "safety", "leader"].includes(category)) {
       return res.status(400).json({ error: "INVALID_INCIDENT" });
     }
-    const result = createIncident({ line: line.slice(0, 80), lineId, workstation, category, description: description.slice(0, 500), lineStopped: Boolean(lineStopped), createdBy: createdBy.slice(0, 80), severity });
+    const result = createIncident({ line: line.slice(0, 80), lineId, workstation, category, description: description.slice(0, 500), lineStopped: Boolean(lineStopped), createdBy: createdBy.slice(0, 80), severity, source: "web" });
     if (result.duplicate) return res.status(409).json({ error: "DUPLICATE_ACTIVE_CALL", incident: result.duplicate });
     return res.status(201).json({ incident: result.incident });
   });
@@ -95,6 +102,7 @@ async function startServer() {
     return res.json({ analysis: await analyzeIncident(description) });
   });
   mountMcpEndpoint(app);
+  mountTwilioVoiceRoutes(app);
 
   app.post("/api/notifications/telegram", async (req, res) => {
     const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
