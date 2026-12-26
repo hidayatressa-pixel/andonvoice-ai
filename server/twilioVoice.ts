@@ -47,7 +47,14 @@ function sendTwiml(res: Response, body: string): void {
 }
 
 function say(text: string): string {
-  return `<Say language="id-ID">${xmlEscape(text)}</Say>`;
+  const language = process.env.TWILIO_TTS_LANGUAGE?.trim();
+  const languageAttribute = language ? ` language="${xmlEscape(language)}"` : "";
+  return `<Say${languageAttribute}>${xmlEscape(text)}</Say>`;
+}
+
+function gatherLanguageAttribute(): string {
+  const language = process.env.TWILIO_GATHER_LANGUAGE?.trim() || "id-ID";
+  return ` language="${xmlEscape(language)}"`;
 }
 
 function publicUrl(path: string, query?: Record<string, string>): string {
@@ -82,7 +89,7 @@ function getString(value: unknown, max = 1000): string {
 
 function gatherReport(): string {
   const action = xmlEscape(publicUrl("/api/twilio/voice/report"));
-  return `<Gather input="speech" language="id-ID" speechTimeout="auto" action="${action}" method="POST">${say("Silakan sebutkan nama line, jenis gangguan, dan apakah produksi berhenti. Contoh: gangguan sensor di line HLA A, line stop.")}</Gather>${say("Saya belum menerima laporan. Silakan hubungi kembali jika gangguan masih terjadi.")}`;
+  return `<Gather input="speech" ${gatherLanguageAttribute()} speechTimeout="auto" action="${action}" method="POST">${say("Silakan sebutkan nama line, jenis gangguan, dan apakah produksi berhenti. Contoh: gangguan sensor di line HLA A, line stop.")}</Gather>${say("Saya belum menerima laporan. Silakan hubungi kembali jika gangguan masih terjadi.")}`;
 }
 
 function getIncidentByTicket(ticketNo: string) {
