@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import express, { type Express, type Request, type Response } from "express";
 import { createIncident, listIncidents, updateIncident } from "./hackathonStore";
-import { apiAuthentication, apiRateLimit } from "./security";
+import { apiRateLimit, safeTokenEqual } from "./security";
 
 type VoiceCategory = "machine" | "material" | "quality" | "safety" | "leader";
 type TwilioParams = Record<string, string>;
@@ -145,11 +145,18 @@ export function mountTwilioVoiceRoutes(app: Express): void {
       source: "twilio",
       sourceCallSid: callSid || undefined
     });
-    if (result.duplicate) return sendTwiml(res, say(`Laporan aktif untuk line ${line} sudah tercatat dengan nomor ${result.duplicate.ticketNo}. Saya tidak membuat laporan ganda.`));
+    if (result.duplicate) return sendTwiml(res, say(`Panggilan ini sudah diproses dengan nomor ${result.duplicate.ticketNo}. Saya tidak membuat laporan ganda.`));
     return sendTwiml(res, say(`Laporan berhasil dibuat dengan nomor ${result.incident?.ticketNo}. Tim terkait akan menerima notifikasi sesuai konfigurasi sistem. Terima kasih.`));
   });
 
-  app.post("/api/twilio/escalate", apiAuthentication, async (req, res) => {
+  app.post("/api/twilio/escalate", (req, res, next) => {
+    const expected = process.env.MCP_API_KEY?.trim();
+    const authorization = req.get("authorization") ?? "";
+    const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+    if (!expected) return res.status(503).json({ error: "OUTBOUND_API_AUTH_NOT_CONFIGURED" });
+    if (!supplied || !safeTokenEqual(supplied, expected)) return res.status(401).json({ error: "UNAUTHORIZED" });
+    return next();
+  }, async (req, res) => {
     const accountSid = process.env.TWILIO_ACCOUNT_SID?.trim();
     const authToken = process.env.TWILIO_AUTH_TOKEN?.trim();
     const from = process.env.TWILIO_FROM_NUMBER?.trim();
