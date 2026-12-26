@@ -18,6 +18,8 @@ export interface McpIncident {
   severity?: "minor" | "major" | "critical_line_stop";
   acknowledgedAt?: string;
   resolvedAt?: string;
+  source?: "web" | "mcp" | "twilio";
+  sourceCallSid?: string;
 }
 
 const storeFile = process.env.INCIDENT_STORE_FILE?.trim();
@@ -39,6 +41,10 @@ export function listIncidents(): McpIncident[] {
 }
 
 export function createIncident(input: Omit<McpIncident, "id" | "ticketNo" | "status" | "createdAt" | "updatedAt">): { incident?: McpIncident; duplicate?: McpIncident } {
+  if (input.sourceCallSid) {
+    const repeatedCall = incidents.find((item) => item.sourceCallSid === input.sourceCallSid);
+    if (repeatedCall) return { duplicate: repeatedCall };
+  }
   const duplicate = incidents.find((item) => item.status !== "resolved" && item.line.toLowerCase() === input.line.toLowerCase() && item.category === input.category);
   if (duplicate) return { duplicate };
   const now = new Date().toISOString();
