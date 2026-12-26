@@ -112,7 +112,7 @@ export function mountTwilioVoiceRoutes(app: Express): void {
 
     const parsed = classifyVoiceReport(speech);
     if (!parsed.line) {
-      const retry = `<Gather input="speech" language="id-ID" speechTimeout="auto" action="${xmlEscape(publicUrl("/api/twilio/voice/report"))}" method="POST">${say("Saya belum menangkap nama line. Mohon sebutkan line, misalnya HLA A.")}</Gather>`;
+      const retry = `<Gather input="speech" ${gatherLanguageAttribute()} speechTimeout="auto" action="${xmlEscape(publicUrl("/api/twilio/voice/report"))}" method="POST">${say("Saya belum menangkap nama line. Mohon sebutkan line, misalnya HLA A.")}</Gather>`;
       return sendTwiml(res, retry + say("Laporan dibatalkan karena nama line tidak tersedia."));
     }
 
@@ -126,7 +126,7 @@ export function mountTwilioVoiceRoutes(app: Express): void {
     });
     const action = xmlEscape(publicUrl("/api/twilio/voice/confirm", Object.fromEntries(params.entries())));
     const summary = `Saya memahami gangguan ${parsed.category} pada line ${parsed.line}${parsed.lineStopped ? ", dengan kondisi line stop" : ""}. Apakah laporan ini benar? Tekan 1 atau ucapkan ya untuk mengirim, tekan 2 atau ucapkan tidak untuk membatalkan.`;
-    return sendTwiml(res, `<Gather input="dtmf speech" numDigits="1" language="id-ID" speechTimeout="auto" action="${action}" method="POST">${say(summary)}</Gather>${say("Tidak ada konfirmasi. Laporan tidak dibuat.")}`);
+    return sendTwiml(res, `<Gather input="dtmf speech" numDigits="1" ${gatherLanguageAttribute()} speechTimeout="auto" action="${action}" method="POST">${say(summary)}</Gather>${say("Tidak ada konfirmasi. Laporan tidak dibuat.")}`);
   });
 
   app.post("/api/twilio/voice/confirm", (req, res) => {
