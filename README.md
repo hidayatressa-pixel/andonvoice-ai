@@ -1,6 +1,6 @@
 # AndonVoice AI
 
-> Alexa+ and MCP-powered manufacturing incident response with human confirmation, role controls, and traceable Andon workflows.
+> Alexa+- and MCP-powered manufacturing incident response with human confirmation, role controls, traceable Andon workflows, and Twilio Voice escalation.
 
 **Live static judge demo:** https://hidayatressa-pixel.github.io/andonvoice-ai/
 
@@ -8,26 +8,24 @@ AndonVoice AI is the open-source hackathon edition of a real shop-floor Andon sy
 
 ## Why it matters
 
-During a line stop, operators should not have to navigate several screens before the right responder knows what happened. AndonVoice accepts voice or text such as:
+During a line stop, operators should not have to navigate several screens before the right responder knows what happened. AndonVoice accepts voice, telephone, or text reports, identifies the line and category, asks for confirmation, and reuses one incident workflow for every channel.
 
-> Report machine breakdown on line HLA-A, line stop.
+## Hackathon tracks
 
-It identifies the line and category, shows the intended action, and waits for explicit confirmation. Ambiguous lines are rejected and an active incident with the same line/category triggers the duplicate-call interlock.
-
-## Hackathon track
-
-- **Primary:** Alexa+
-- **Experience:** simulated Alexa+ web experience plus a self-hosted MCP server
+- **Primary experience:** Alexa+-style simulated voice/text experience
+- **Voice channel:** Twilio Programmable Voice inbound and outbound
 - **MCP transport:** stateless Streamable HTTP at `POST /mcp`
-- **Protocol target:** `2025-11-25`
-- **AWS intelligence:** Amazon Bedrock Runtime integration with a deterministic 4M1E fallback
+- **AWS intelligence:** Amazon Bedrock Runtime integration with deterministic 4M1E fallback
 
 ## Working features
 
 - Visual operator, responder, administration, analytics, and plant-map surfaces
-- Alexa+ simulated voice/text experience
 - Browser speech recognition when supported
 - Natural-language intent parsing for create, list, and downtime requests
+- Twilio inbound voice reporting with spoken/keypad confirmation
+- Twilio outbound escalation to a configured leader phone
+- Keypad acknowledgement without permission to close an incident
+- Twilio signature verification and Call SID idempotency
 - Human confirmation before write actions
 - Duplicate active-call interlock and role-controlled closure
 - Five MCP tools exposed over Streamable HTTP
@@ -53,15 +51,13 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`. Without Firebase variables, the app automatically uses demo mode and fictional production lines.
+Open `http://localhost:3000`. Without Firebase variables, the app uses demo mode and fictional production lines.
 
-| Role | Badge | PIN |
-| --- | --- | --- |
-| Operator | `OP-1001` | `1234` |
-| Leader | `LEADER-2001` | `2345` |
-| Supervisor | `SPV-3001` | `3456` |
-| Manager | `MGR-4001` | `4567` |
-| Admin | `admin01` | `8888` |
+## Twilio setup
+
+See [Twilio Voice integration](docs/TWILIO_VOICE.md). Configure the required server-only variables in your hosting provider, then set your Twilio phone number's Voice webhook to `POST https://YOUR_PUBLIC_HOST/api/twilio/voice`.
+
+For production, set `API_AUTH_MODE=required` and configure `MCP_API_KEY`. The Twilio Auth Token must never be exposed in browser code or committed to Git.
 
 ## Verify
 
@@ -71,37 +67,14 @@ npm test
 npm run build
 ```
 
-MCP initialize smoke test:
-
-```bash
-curl -X POST http://localhost:3000/mcp \
-  -H "Content-Type: application/json" \
-  -H "Accept: application/json, text/event-stream" \
-  -H "MCP-Protocol-Version: 2025-11-25" \
-  --data '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"demo","version":"1.0.0"}}}'
-```
-
-## Architecture
-
-```mermaid
-flowchart TD
-    A["Operator voice or text"] --> B["Alexa+ simulated experience"]
-    B --> C["Intent and entity parser"]
-    C --> D{"Read or write?"}
-    D -->|Read| E["Status and downtime tools"]
-    D -->|Write| F["Human confirmation"]
-    F --> G["Role and duplicate guard"]
-    G --> H["Andon workflow"]
-    E --> I["MCP Streamable HTTP"]
-    H --> I
-```
-
 ## Safety design
 
 - AI cannot silently create or close incidents.
-- Missing production-line context blocks creation.
-- Duplicate active calls are rejected.
+- Missing production-line context blocks telephone incident creation.
+- Telephone reports require explicit confirmation.
+- Duplicate active calls and repeated Twilio Call SIDs are rejected.
 - Only supervisor, manager, or admin roles may close an MCP incident.
+- Outbound telephone acknowledgement cannot resolve an incident.
 - The hackathon demo contains fictional production lines and no employer data.
 - This prototype is not a certified safety system and must not replace emergency controls.
 
@@ -109,11 +82,10 @@ flowchart TD
 
 - [Deployment guide](docs/DEPLOYMENT.md)
 - [Architecture and trust boundaries](docs/ARCHITECTURE.md)
+- [Twilio Voice setup](docs/TWILIO_VOICE.md)
 - [Three-minute demo script](docs/DEMO_SCRIPT.md)
 - [Devpost submission draft](docs/DEVPOST_SUBMISSION.md)
 - [Security and responsible-use model](docs/SECURITY.md)
-
-Release 1.0 completes the implementation roadmap. Add the public demo and video URLs after deployment and recording.
 
 ## License
 
