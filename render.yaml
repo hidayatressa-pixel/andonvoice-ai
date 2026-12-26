@@ -12,8 +12,20 @@ services:
       - key: VITE_DATA_PROVIDER
         value: demo
       - key: API_AUTH_MODE
-        value: optional
+        value: required
+      - key: MCP_API_KEY
+        sync: false
       - key: API_RATE_LIMIT
         value: "120"
       - key: BEDROCK_ENABLED
         value: "false"
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_FROM_NUMBER
+        sync: false
+      - key: TWILIO_LEADER_PHONE_NUMBER
+        sync: false
+      - key: TWILIO_WEBHOOK_BASE_URL
+        sync: false
