@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import express, { type Express, type Request, type Response } from "express";
 import { createIncident, listIncidents, updateIncident } from "./hackathonStore";
+import { analyzeIncident } from "./incidentIntelligence";
 import { apiRateLimit, safeTokenEqual } from "./security";
 
 type VoiceCategory = "machine" | "material" | "quality" | "safety" | "leader";
@@ -105,7 +106,7 @@ export function mountTwilioVoiceRoutes(app: Express): void {
     return sendTwiml(res, gatherReport());
   });
 
-  app.post("/api/twilio/voice/report", (req, res) => {
+  app.post("/api/twilio/voice/report", async (req, res) => {
     if (!verifyRequest(req)) return res.status(403).json({ error: "INVALID_TWILIO_SIGNATURE" });
     const speech = getString(req.body?.SpeechResult);
     if (speech.length < 5) return sendTwiml(res, `${say("Maaf, laporan belum terdengar jelas.")}${gatherReport()}`);
@@ -116,6 +117,8 @@ export function mountTwilioVoiceRoutes(app: Express): void {
       return sendTwiml(res, retry + say("Laporan dibatalkan karena nama line tidak tersedia."));
     }
 
+    const analysis = await analyzeIncident(speech);
+    const dimensionLabel: Record<string, string> = { man: "manusia", machine: "mesin", material: "material", method: "metode", environment: "lingkungan" };
     const callSid = getString(req.body?.CallSid, 64);
     const params = new URLSearchParams({
       line: parsed.line,
@@ -125,7 +128,7 @@ export function mountTwilioVoiceRoutes(app: Express): void {
       callSid
     });
     const action = xmlEscape(publicUrl("/api/twilio/voice/confirm", Object.fromEntries(params.entries())));
-    const summary = `Saya memahami gangguan ${parsed.category} pada line ${parsed.line}${parsed.lineStopped ? ", dengan kondisi line stop" : ""}. Apakah laporan ini benar? Tekan 1 atau ucapkan ya untuk mengirim, tekan 2 atau ucapkan tidak untuk membatalkan.`;
+    const summary = `Saya memahami gangguan ${parsed.category} pada line ${parsed.line}${parsed.lineStopped ? ", dengan kondisi line stop" : ""}. Analisis awal 4M1E mengarah ke faktor ${dimensionLabel[analysis.primaryDimension] ?? "lainnya"}. Ini hipotesis awal, bukan kesimpulan. Apakah laporan ini benar? Tekan 1 atau ucapkan ya untuk mengirim, tekan 2 atau ucapkan tidak untuk membatalkan.`;
     return sendTwiml(res, `<Gather input="dtmf speech" numDigits="1" ${gatherLanguageAttribute()} speechTimeout="auto" action="${action}" method="POST">${say(summary)}</Gather>${say("Tidak ada konfirmasi. Laporan tidak dibuat.")}`);
   });
 
