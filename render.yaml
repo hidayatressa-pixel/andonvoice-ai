@@ -12,7 +12,7 @@ services:
       - key: VITE_DATA_PROVIDER
         value: demo
       - key: API_AUTH_MODE
-        value: required
+        value: optional
       - key: MCP_API_KEY
         sync: false
       - key: API_RATE_LIMIT
